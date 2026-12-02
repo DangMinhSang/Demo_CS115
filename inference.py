@@ -9,7 +9,7 @@ import numpy as np
 
 
 MODELS = {
-    "sup": "VoVanPhuc/sup-SimCSE-VietNamese-phobert-base",
+    "sup": "dmsang/sup-simcse-phobert-hardneg",
     "unsup": "VoVanPhuc/unsup-SimCSE-VietNamese-phobert-base",
 }
 MAX_CHARS = 2000

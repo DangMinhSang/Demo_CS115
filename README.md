@@ -1,6 +1,6 @@
 # Minh họa PhoBERT + SimCSE tiếng Việt
 
-Ứng dụng Streamlit phục vụ trình bày học thuật về độ tương đồng ngữ nghĩa tiếng Việt. Hệ thống dùng đúng hai checkpoint trong sup.py và unsup.py; hai script gốc vẫn được giữ nguyên.
+Ứng dụng Streamlit phục vụ trình bày học thuật về độ tương đồng ngữ nghĩa tiếng Việt. Phiên bản không giám sát dùng `VoVanPhuc/unsup-SimCSE-VietNamese-phobert-base` (như trong `unsup.py`); phiên bản có giám sát sử dụng checkpoint đã tinh chỉnh lại với hard negatives tại `dmsang/sup-simcse-phobert-hardneg` trên Hugging Face Hub (xuất phát từ `VoVanPhuc/sup-SimCSE-VietNamese-phobert-base`), trong khi hai script gốc `sup.py` và `unsup.py` vẫn được giữ nguyên.
 
 ## Hai nội dung chính
 
@@ -38,8 +38,8 @@ Thanh 0–100 chỉ đổi tuyến tính từ cosine để dễ quan sát: -1 �
 
 Hai checkpoint:
 
-- VoVanPhuc/sup-SimCSE-VietNamese-phobert-base
-- VoVanPhuc/unsup-SimCSE-VietNamese-phobert-base
+- Supervised (đã tinh chỉnh hard negatives): `dmsang/sup-simcse-phobert-hardneg` (khởi tạo từ `VoVanPhuc/sup-SimCSE-VietNamese-phobert-base`, huấn luyện bằng `scripts/train_supervised.py` với `Pooling(cls)` + `Dense(tanh)`)
+- Unsupervised (giữ nguyên): `VoVanPhuc/unsup-SimCSE-VietNamese-phobert-base`
 
 Model được tải lười khi người dùng chạy lần đầu, dùng CPU và được cache/tái sử dụng giữa các lần gửi. Nội dung nhập được xử lý trên máy chạy ứng dụng, không gửi đến API suy luận.
 
@@ -84,7 +84,8 @@ Kiểm thử dùng encoder xác định thay cho tải checkpoint, nhưng vẫn 
 - app.py: khung ứng dụng và hai mục điều hướng chính.
 - sections.py: toàn bộ giao diện, biểu đồ và trạng thái của mục 5.1 và 5.2.
 - inference.py: kiểm tra đầu vào, PyVi, tokenizer, tải model, embedding, cosine, xử lý nhiều cặp và tìm kiếm.
+- scripts/: xây dựng dữ liệu hard negatives sạch (`build_hard_neg_dataset.py`) và tinh chỉnh model supervised (`train_supervised.py`).
 - sup.py, unsup.py: ví dụ gốc của hai checkpoint, không chỉnh sửa.
-- tests/: kiểm thử suy luận và giao diện không cần tải model.
+- tests/: kiểm thử suy luận, huấn luyện hard negatives và giao diện không cần tải model.
 - .streamlit/config.toml: theme, localhost và thiết lập telemetry.
 - requirements.txt: thư viện cài đặt.

@@ -159,7 +159,7 @@ def test_loader_reuses_each_checkpoint_without_loading_other(monkeypatch):
         first = inference.load_model("sup")
         assert inference.load_model("sup") is first
         assert len(calls) == 1
-        assert calls[0][0] == "VoVanPhuc/sup-SimCSE-VietNamese-phobert-base"
+        assert calls[0][0] == "dmsang/sup-simcse-phobert-hardneg"
         inference.load_model("unsup")
         assert calls[1][0] == "VoVanPhuc/unsup-SimCSE-VietNamese-phobert-base"
         assert calls[0][1]["device"] == "cpu"
