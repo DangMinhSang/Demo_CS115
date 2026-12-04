@@ -90,6 +90,7 @@ h2, h3, h4 { color: var(--ink); }
 .neighbors { display: flex; flex-direction: column; gap: .35rem; margin: .4rem 0 .8rem; }
 .neighbor { display: grid; grid-template-columns: .9rem 7.5rem 1fr 8rem 3rem; align-items: center; gap: .6rem; font-size: .92rem; }
 .neighbor .dot { width: .7rem; height: .7rem; border-radius: 50%; }
+.neighbor .ntopic { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
 .neighbor .ntext { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .neighbor .nbar { background: #edf2f7; border-radius: 999px; height: .5rem; overflow: hidden; }
 .neighbor .nbar > span { display: block; height: 100%; background: var(--teal); }

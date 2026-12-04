@@ -156,3 +156,35 @@ def test_process_section_survives_neighbor_failure(local_models, monkeypatch):
     assert snapshot["neighbors"] is None
     assert "corpus encode failed" in snapshot["neighbors_error"]
     assert app.metric[0].value == "0.6000"  # the six-step demo still renders
+
+
+def test_process_section_explains_overlapping_arrows(local_models, monkeypatch):
+    class IdenticalEncoder(Encoder):
+        def encode(self, texts, **kwargs):
+            return np.asarray([[1.0, 0.0] for _ in texts])
+
+    monkeypatch.setattr(
+        inference, "load_model", lambda key: (IdenticalEncoder(), inference.RLock())
+    )
+    app = load_app()
+    app.button[0].click().run(timeout=10)
+    assert not app.exception
+    infos = " ".join(str(element.value) for element in app.info)
+    assert "chồng khít" in infos
+
+
+def test_neighbor_caption_uses_corpus_size_and_reads_after_rows(local_models, monkeypatch):
+    from types import SimpleNamespace
+    monkeypatch.setattr(
+        inference, "nearest_neighbors",
+        lambda key, sentences, top_k=5: tuple(
+            (SimpleNamespace(topic="Thể thao", text="câu mẫu", score=0.10),)
+            for _ in sentences
+        ),
+    )
+    app = load_app()
+    app.button[0].click().run(timeout=10)
+    assert not app.exception
+    captions = " ".join(str(element.value) for element in app.caption)
+    assert str(len(inference.CORPUS_TEXTS)) in captions
+    assert "Không chủ đề nào thật sự gần" in captions

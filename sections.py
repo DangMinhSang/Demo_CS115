@@ -122,17 +122,25 @@ def _render_neighbors(snapshot: dict, left: str, right: str):
         st.caption(f"Không tra được câu gần nhất trong thư viện mẫu: {error}")
     if not neighbors:
         return
-    st.markdown("**Các câu gần nhất trong thư viện 40 câu mẫu**")
+    st.markdown(
+        f"**Các câu gần nhất trong thư viện {len(inference.CORPUS_TEXTS)} câu mẫu**"
+    )
     for index, sentence in enumerate((left, right)):
         position = "nhất" if index == 0 else "hai"
         st.markdown(f"**Câu thứ {position}:** {sentence}")
         rows = neighbors[index] if index < len(neighbors) else ()
         if not rows:
-            st.caption("Chưa có câu lân cận cho câu này.")
+            st.caption(
+                f"Chưa có câu lân cận cho câu này trong thư viện "
+                f"{len(inference.CORPUS_TEXTS)} câu mẫu."
+            )
             continue
         st.markdown(neighbor_rows_html(rows), unsafe_allow_html=True)
         if rows[0].score < inference.NEIGHBOR_MIN_SCORE:
-            st.caption("Câu này không gần chủ đề nào trong thư viện 40 câu mẫu.")
+            st.caption(
+                f"Không chủ đề nào thật sự gần: {len(inference.CORPUS_TEXTS)} câu trên là gần nhất "
+                "nhưng điểm vẫn còn thấp."
+            )
 
 
 def _render_process_result(snapshot: dict):
@@ -223,6 +231,13 @@ def _render_process_result(snapshot: dict):
             "90° = không liên quan; 180° = trái nghĩa. Đây là góc thật giữa hai "
             "vector 768 chiều, không phải hình minh họa."
         )
+        if degrees < 5:
+            st.info(
+                "Hai mũi tên gần như chồng khít lên nhau vì hai câu gần như cùng hướng "
+                "— đây chính là điều cần thấy, không phải lỗi hình."
+            )
+        elif degrees > 175:
+            st.info("Hai mũi tên ngược chiều nhau: mô hình xem hai câu là trái nghĩa.")
         contribution_size = min(12, len(vector_a))
         contribution = pd.DataFrame({
             "Chiều": [f"d{i + 1}" for i in range(contribution_size)],
