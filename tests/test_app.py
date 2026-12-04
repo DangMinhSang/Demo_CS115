@@ -128,3 +128,31 @@ def test_comparison_requires_at_least_one_model(monkeypatch):
     assert not app.exception
     assert app.error
     assert "comparison_result" not in app.session_state
+
+
+def test_process_section_shows_angle_svg_and_neighbor_cards(local_models):
+    app = load_app()
+    app.button[0].click().run(timeout=10)
+    assert not app.exception
+    markup = "\n".join(str(element.value) for element in app.markdown)
+    assert 'aria-label="Góc giữa hai câu"' in markup
+    assert '<div class="neighbor">' in markup
+    assert markup.count('<div class="neighbor">') == 10  # 5 per sentence, 2 sentences
+    snapshot = app.session_state["process_result"]
+    assert len(snapshot["neighbors"]) == 2
+    assert len(snapshot["neighbors"][0]) == 5
+    assert snapshot["neighbors_error"] is None
+
+
+def test_process_section_survives_neighbor_failure(local_models, monkeypatch):
+    def boom(*args, **kwargs):
+        raise RuntimeError("corpus encode failed")
+
+    monkeypatch.setattr(inference, "nearest_neighbors", boom)
+    app = load_app()
+    app.button[0].click().run(timeout=10)
+    assert not app.exception
+    snapshot = app.session_state["process_result"]
+    assert snapshot["neighbors"] is None
+    assert "corpus encode failed" in snapshot["neighbors_error"]
+    assert app.metric[0].value == "0.6000"  # the six-step demo still renders

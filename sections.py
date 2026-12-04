@@ -7,6 +7,7 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
+import inference
 from inference import (
     MAX_PAIRS,
     MODELS,
@@ -15,6 +16,7 @@ from inference import (
     validate_pair,
     validate_pairs,
 )
+from visuals import angle_degrees, angle_svg, neighbor_rows_html
 
 
 MODEL_LABELS = {
@@ -113,6 +115,26 @@ def _render_score(score: float, left: str, right: str):
     )
 
 
+def _render_neighbors(snapshot: dict, left: str, right: str):
+    neighbors = snapshot.get("neighbors")
+    error = snapshot.get("neighbors_error")
+    if error:
+        st.caption(f"Không tra được câu gần nhất trong thư viện mẫu: {error}")
+    if not neighbors:
+        return
+    st.markdown("**Các câu gần nhất trong thư viện 40 câu mẫu**")
+    for index, sentence in enumerate((left, right)):
+        position = "nhất" if index == 0 else "hai"
+        st.markdown(f"**Câu thứ {position}:** {sentence}")
+        rows = neighbors[index] if index < len(neighbors) else ()
+        if not rows:
+            st.caption("Chưa có câu lân cận cho câu này.")
+            continue
+        st.markdown(neighbor_rows_html(rows), unsafe_allow_html=True)
+        if rows[0].score < inference.NEIGHBOR_MIN_SCORE:
+            st.caption("Câu này không gần chủ đề nào trong thư viện 40 câu mẫu.")
+
+
 def _render_process_result(snapshot: dict):
     result = snapshot["result"]
     left, right = snapshot["inputs"]
@@ -194,6 +216,13 @@ def _render_process_result(snapshot: dict):
             f"= {result.score:.6f}",
             language=None,
         )
+        degrees = angle_degrees(vector_a, vector_b)
+        st.markdown(angle_svg(degrees, result.score), unsafe_allow_html=True)
+        st.caption(
+            f"Hai câu lệch nhau {degrees:.0f}°. Cùng hướng 0° = cùng nghĩa; "
+            "90° = không liên quan; 180° = trái nghĩa. Đây là góc thật giữa hai "
+            "vector 768 chiều, không phải hình minh họa."
+        )
         contribution_size = min(12, len(vector_a))
         contribution = pd.DataFrame({
             "Chiều": [f"d{i + 1}" for i in range(contribution_size)],
@@ -216,6 +245,7 @@ def _render_process_result(snapshot: dict):
 
     with st.container(border=True):
         st.markdown("#### Bước 6 · Đọc kết quả")
+        _render_neighbors(snapshot, left, right)
         _render_score(result.score, left, right)
         st.caption(
             f"Mô hình: {MODEL_LABELS[snapshot['model_key']]} · "
@@ -269,10 +299,20 @@ def render_process_section():
             with st.expander("Chi tiết kỹ thuật"):
                 st.text(f"{type(exc).__name__}: {exc}")
         else:
+            try:
+                neighbors = inference.nearest_neighbors(
+                    model_key, list(inputs), top_k=inference.NEIGHBOR_TOP_K,
+                )
+                neighbors_error = None
+            except Exception as exc:
+                logging.getLogger(__name__).exception("Neighbour lookup failed")
+                neighbors, neighbors_error = None, f"{type(exc).__name__}: {exc}"
             st.session_state["process_result"] = {
                 "inputs": inputs,
                 "model_key": model_key,
                 "result": result,
+                "neighbors": neighbors,
+                "neighbors_error": neighbors_error,
             }
 
     if "process_result" in st.session_state:

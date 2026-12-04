@@ -87,6 +87,14 @@ h2, h3, h4 { color: var(--ink); }
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
 }
 .token small { color: #60768b; }
+.neighbors { display: flex; flex-direction: column; gap: .35rem; margin: .4rem 0 .8rem; }
+.neighbor { display: grid; grid-template-columns: .9rem 7.5rem 1fr 8rem 3rem; align-items: center; gap: .6rem; font-size: .92rem; }
+.neighbor .dot { width: .7rem; height: .7rem; border-radius: 50%; }
+.neighbor .ntext { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.neighbor .nbar { background: #edf2f7; border-radius: 999px; height: .5rem; overflow: hidden; }
+.neighbor .nbar > span { display: block; height: 100%; background: var(--teal); }
+.neighbor .nscore { text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .neighbor { grid-template-columns: .9rem 5.5rem 1fr 5rem 2.6rem; font-size: .84rem; } }
 button:focus-visible, textarea:focus-visible, input:focus-visible {
   outline: 3px solid var(--teal);
   outline-offset: 3px;
