@@ -16,6 +16,8 @@ def test_corpus_sentences_are_unique_and_end_punctuated():
     all_sentences = [s for sentences in TOPICS.values() for s in sentences]
     assert len(all_sentences) == len(set(all_sentences)) == 40
     assert all(s.rstrip()[-1] in ".?!" for s in all_sentences)
+import re
+
 import numpy as np
 import pytest
 
@@ -46,3 +48,17 @@ def test_angle_svg_is_well_formed_for_extreme_angles(degrees, score):
     assert 'aria-label="Góc giữa hai câu"' in svg
     assert "nan" not in svg.lower()
     assert f"{degrees:.0f}°" in svg
+
+
+@pytest.mark.parametrize("degrees", [0.0, 36.9, 90.0, 135.0, 180.0])
+def test_angle_svg_stays_inside_its_viewbox(degrees):
+    svg = angle_svg(degrees, 0.5)
+    coords = [
+        (axis, float(value))
+        for axis, value in re.findall(r'(x|y|x1|x2|y1|y2)="(-?[\d.]+)"', svg)
+    ]
+    assert coords, "no coordinate attributes found"
+    xs = [value for axis, value in coords if axis.startswith("x")]
+    ys = [value for axis, value in coords if axis.startswith("y")]
+    assert all(0.0 <= value <= 360.0 for value in xs)
+    assert all(0.0 <= value <= 230.0 for value in ys)

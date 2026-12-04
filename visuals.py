@@ -7,13 +7,13 @@ import math
 import numpy as np
 
 
-_WIDTH = 320
-_HEIGHT = 220
-_ORIGIN = (40.0, 180.0)
+_WIDTH = 360
+_HEIGHT = 230
+_ORIGIN = (170.0, 180.0)
 _ARM = 150.0
 _ARC_RADIUS = 45.0
 _LABEL_RADIUS = 66.0
-_AXIS_END = 205.0
+_AXIS_END = 335.0
 
 _COLOR_A = "#2157a5"
 _COLOR_B = "#0e746b"
@@ -88,6 +88,11 @@ def angle_svg(degrees: float, score: float) -> str:
         lx = ox + _LABEL_RADIUS
         ly = oy
 
+    # Góc quá hẹp hoặc quá rộng: nhãn nằm sát trục ngang, nâng lên 12px
+    # để không đè lên đường trục.
+    if deg < 5.0 or deg > 175.0:
+        ly -= 12.0
+
     label = f"{deg:.0f}°"
 
     parts = [
@@ -135,7 +140,7 @@ def angle_svg(degrees: float, score: float) -> str:
             f'fill="{_COLOR_TEXT}">{label}</text>'
         ),
         (
-            '  <text x="306" y="208" text-anchor="end" '
+            '  <text x="346" y="218" text-anchor="end" '
             'font-family="Georgia, serif" font-size="14" '
             f'fill="{_COLOR_TEXT}">cos = {sim:.4f}</text>'
         ),
