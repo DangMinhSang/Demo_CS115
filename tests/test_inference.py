@@ -32,6 +32,16 @@ class Encoder:
         return np.array([[1.0, 0.0], [0.6, 0.8], [1.0, 0.0], [-1.0, 0.0]][:len(sentences)])
 
 
+@pytest.fixture(autouse=True)
+def clear_corpus_cache():
+    """Corpus vectors are cached per process; never leak a fake corpus between tests."""
+    inference._CORPUS_VECTOR_CACHE.clear()
+    try:
+        yield
+    finally:
+        inference._CORPUS_VECTOR_CACHE.clear()
+
+
 @pytest.fixture
 def encoder(monkeypatch):
     model = Encoder()

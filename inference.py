@@ -17,8 +17,9 @@ MODELS = {
 MAX_CHARS = 2000
 MAX_CANDIDATES = 100
 MAX_PAIRS = 20
-CORPUS_TOPICS = [topic for topic, texts in TOPICS.items() for _ in texts]  # per sentence
-CORPUS_TEXTS = [text for texts in TOPICS.values() for text in texts]
+_CORPUS_PAIRS = [(topic, text) for topic, texts in TOPICS.items() for text in texts]
+CORPUS_TOPICS = [topic for topic, _ in _CORPUS_PAIRS]  # per sentence
+CORPUS_TEXTS = [text for _, text in _CORPUS_PAIRS]
 NEIGHBOR_TOP_K = 5
 NEIGHBOR_MIN_SCORE = 0.35
 
@@ -218,6 +219,19 @@ def _encode(model_key: str, sentences: list[str], include_tokens: bool = False):
     )
 
 
+_CORPUS_VECTOR_CACHE: dict[str, np.ndarray] = {}
+
+
+def corpus_vectors(model_key: str) -> np.ndarray:
+    """Normalized embeddings of CORPUS_TEXTS, encoded once per model per process."""
+    if model_key not in MODELS:
+        raise ValueError("Model không hợp lệ.")
+    if model_key not in _CORPUS_VECTOR_CACHE:
+        vectors, _, _, _, _, _, _ = _encode(model_key, list(CORPUS_TEXTS))
+        _CORPUS_VECTOR_CACHE[model_key] = vectors
+    return _CORPUS_VECTOR_CACHE[model_key]
+
+
 def compare_sentences(model_key: str, left: str, right: str) -> PairResult:
     left, right = validate_pair(left, right)
     started = perf_counter()
@@ -241,9 +255,9 @@ def nearest_neighbors(model_key: str, sentences: list[str], top_k: int = 5) -> t
         raise ValueError("Vui lòng nhập ít nhất một câu.")
     if not 1 <= top_k <= len(CORPUS_TEXTS):
         raise ValueError(f"Số câu lân cận phải từ 1 đến {len(CORPUS_TEXTS)}.")
-    query_count = len(sentences)
-    vectors, _, _, _, _, _, _ = _encode(model_key, [*sentences, *CORPUS_TEXTS])
-    scores = vectors[:query_count] @ vectors[query_count:].T  # (queries, corpus)
+    corpus = corpus_vectors(model_key)
+    vectors, _, _, _, _, _, _ = _encode(model_key, list(sentences))
+    scores = vectors @ corpus.T  # (queries, corpus)
     return tuple(
         tuple(
             Neighbor(CORPUS_TOPICS[j], CORPUS_TEXTS[j], float(row[j]))

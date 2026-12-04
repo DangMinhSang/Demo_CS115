@@ -111,7 +111,8 @@ def angle_svg(degrees: float, score: float) -> str:
     parts = [
         (
             f'<svg xmlns="http://www.w3.org/2000/svg" width="{_WIDTH}" height="{_HEIGHT}" '
-            f'viewBox="0 0 {_WIDTH} {_HEIGHT}" role="img" aria-label="Góc giữa hai câu">'
+            f'viewBox="0 0 {_WIDTH} {_HEIGHT}" role="img" aria-label="Góc giữa hai câu" '
+            'style="max-width:520px;width:100%;height:auto">'
         ),
         "  <defs>",
         (
@@ -162,6 +163,25 @@ def angle_svg(degrees: float, score: float) -> str:
     return "\n".join(parts) + "\n"
 
 
+def angle_scale_html(degrees: float) -> str:
+    """Three-mark 0/90/180 reference track with a pointer at the measured angle."""
+    try:
+        deg = float(degrees)
+    except (TypeError, ValueError):
+        deg = 0.0
+    if not math.isfinite(deg):
+        deg = 0.0
+    pct = round(max(0.0, min(180.0, deg)) / 180.0 * 100)
+    return (
+        '<div class="angle-scale" role="img" '
+        'aria-label="Thang tham chiếu 0, 90, 180 độ">\n'
+        f'  <div class="angle-track"><span class="angle-ptr" style="left:{pct}%"></span></div>\n'
+        '  <div class="angle-ticks"><span>0° cùng nghĩa</span>'
+        '<span>90° không liên quan</span><span>180° trái nghĩa</span></div>\n'
+        "</div>"
+    )
+
+
 def topic_color(topic: str) -> str:
     """Mã màu hex cố định cho từng chủ đề; chủ đề lạ dùng màu dự phòng."""
     return _TOPIC_COLORS.get(topic, _TOPIC_COLOR_FALLBACK)
@@ -170,8 +190,8 @@ def topic_color(topic: str) -> str:
 def neighbor_rows_html(neighbors, max_bars: int = 5) -> str:
     """HTML một khối `.neighbors`, mỗi dòng là một thẻ đã escape.
 
-    Thanh tỉ lệ được chuẩn hóa theo điểm cao nhất trong các dòng được vẽ,
-    nên dòng mạnh nhất luôn đầy 100%. Không bao giờ ném lỗi với input rỗng.
+    Thanh tỉ lệ dài theo chính điểm cosine (0 → 0%, 1 → 100%), nên điểm thấp
+    vẫn hiện thanh ngắn thay vì bị kéo đầy. Không bao giờ ném lỗi với input rỗng.
     """
     try:
         limit = int(max_bars)
@@ -195,11 +215,10 @@ def neighbor_rows_html(neighbors, max_bars: int = 5) -> str:
         if not math.isfinite(score):
             score = 0.0
         scores.append((score, max(0.0, min(1.0, score))))
-    top = max(clamped for _, clamped in scores)
 
     parts = ['<div class="neighbors">']
     for row, (score, clamped) in zip(rows, scores):
-        pct = round(clamped / top * 100) if top > 0.0 else 0
+        pct = round(clamped * 100)
         topic_name = str(getattr(row, "topic", ""))
         topic = html.escape(topic_name)
         text = html.escape(str(getattr(row, "text", "")))

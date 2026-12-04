@@ -30,6 +30,16 @@ class Encoder:
         return np.asarray(rows)
 
 
+@pytest.fixture(autouse=True)
+def clear_corpus_cache():
+    """The per-process corpus cache must not carry fake encoders across tests."""
+    inference._CORPUS_VECTOR_CACHE.clear()
+    try:
+        yield
+    finally:
+        inference._CORPUS_VECTOR_CACHE.clear()
+
+
 @pytest.fixture
 def local_models(monkeypatch):
     monkeypatch.setattr(inference, "segment", lambda text: text)
@@ -187,4 +197,4 @@ def test_neighbor_caption_uses_corpus_size_and_reads_after_rows(local_models, mo
     assert not app.exception
     captions = " ".join(str(element.value) for element in app.caption)
     assert str(len(inference.CORPUS_TEXTS)) in captions
-    assert "Không chủ đề nào thật sự gần" in captions
+    assert "5 câu trên là gần nhất" in captions

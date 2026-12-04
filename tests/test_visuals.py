@@ -22,7 +22,13 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from visuals import angle_degrees, angle_svg, neighbor_rows_html, topic_color
+from visuals import (
+    angle_degrees,
+    angle_scale_html,
+    angle_svg,
+    neighbor_rows_html,
+    topic_color,
+)
 
 
 @pytest.mark.parametrize("b,expected", [
@@ -84,4 +90,15 @@ def test_neighbor_rows_html_keeps_order_escapes_and_caps_bars():
     assert html.index("A &amp; B &lt;script&gt;") < html.index("câu hai")
     assert "câu ba" not in html  # max_bars=2 caps the rendered rows
     assert "0.82" in html and "0.31" in html
-    assert 'style="width:100%"' in html  # 0.82 is the max -> full bar
+    assert 'style="width:82%"' in html  # bar length follows the cosine itself
+    assert 'style="width:31%"' in html
+
+
+@pytest.mark.parametrize(
+    "degrees,pct", [(0.0, 0), (90.0, 50), (180.0, 100), (-10.0, 0), (200.0, 100)]
+)
+def test_angle_scale_places_pointer(degrees, pct):
+    html = angle_scale_html(degrees)
+    assert f'left:{pct}%' in html
+    assert 'aria-label="Thang tham chiếu 0, 90, 180 độ"' in html
+    assert html.count("<span>") == 3

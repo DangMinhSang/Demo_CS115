@@ -16,7 +16,7 @@ from inference import (
     validate_pair,
     validate_pairs,
 )
-from visuals import angle_degrees, angle_svg, neighbor_rows_html
+from visuals import angle_degrees, angle_scale_html, angle_svg, neighbor_rows_html
 
 
 MODEL_LABELS = {
@@ -119,7 +119,9 @@ def _render_neighbors(snapshot: dict, left: str, right: str):
     neighbors = snapshot.get("neighbors")
     error = snapshot.get("neighbors_error")
     if error:
-        st.caption(f"Không tra được câu gần nhất trong thư viện mẫu: {error}")
+        st.caption("Không tra được câu gần nhất trong thư viện mẫu.")
+        with st.expander("Chi tiết kỹ thuật"):
+            st.text(error)
     if not neighbors:
         return
     st.markdown(
@@ -127,7 +129,8 @@ def _render_neighbors(snapshot: dict, left: str, right: str):
     )
     for index, sentence in enumerate((left, right)):
         position = "nhất" if index == 0 else "hai"
-        st.markdown(f"**Câu thứ {position}:** {sentence}")
+        st.markdown(f"**Câu thứ {position}:**")
+        st.write(sentence)
         rows = neighbors[index] if index < len(neighbors) else ()
         if not rows:
             st.caption(
@@ -138,7 +141,7 @@ def _render_neighbors(snapshot: dict, left: str, right: str):
         st.markdown(neighbor_rows_html(rows), unsafe_allow_html=True)
         if rows[0].score < inference.NEIGHBOR_MIN_SCORE:
             st.caption(
-                f"Không chủ đề nào thật sự gần: {len(inference.CORPUS_TEXTS)} câu trên là gần nhất "
+                f"5 câu trên là gần nhất trong {len(inference.CORPUS_TEXTS)} câu mẫu, "
                 "nhưng điểm vẫn còn thấp."
             )
 
@@ -231,6 +234,7 @@ def _render_process_result(snapshot: dict):
             "90° = không liên quan; 180° = trái nghĩa. Đây là góc thật giữa hai "
             "vector 768 chiều, không phải hình minh họa."
         )
+        st.markdown(angle_scale_html(degrees), unsafe_allow_html=True)
         if degrees < 5:
             st.info(
                 "Hai mũi tên gần như chồng khít lên nhau vì hai câu gần như cùng hướng "
@@ -304,8 +308,18 @@ def render_process_section():
         st.session_state.pop("process_result", None)
         try:
             inputs = validate_pair(left, right)
-            with st.spinner("Đang tách từ, tạo token và tính embedding…"):
+            with st.spinner(
+                "Đang tách từ, tạo token, tính embedding và tra câu gần nhất…"
+            ):
                 result = compare_sentences(model_key, *inputs)
+                try:
+                    neighbors = inference.nearest_neighbors(
+                        model_key, list(inputs), top_k=inference.NEIGHBOR_TOP_K,
+                    )
+                    neighbors_error = None
+                except Exception as exc:
+                    logging.getLogger(__name__).exception("Neighbour lookup failed")
+                    neighbors, neighbors_error = None, f"{type(exc).__name__}: {exc}"
         except ValueError as exc:
             st.error(str(exc))
         except Exception as exc:
@@ -314,14 +328,6 @@ def render_process_section():
             with st.expander("Chi tiết kỹ thuật"):
                 st.text(f"{type(exc).__name__}: {exc}")
         else:
-            try:
-                neighbors = inference.nearest_neighbors(
-                    model_key, list(inputs), top_k=inference.NEIGHBOR_TOP_K,
-                )
-                neighbors_error = None
-            except Exception as exc:
-                logging.getLogger(__name__).exception("Neighbour lookup failed")
-                neighbors, neighbors_error = None, f"{type(exc).__name__}: {exc}"
             st.session_state["process_result"] = {
                 "inputs": inputs,
                 "model_key": model_key,
