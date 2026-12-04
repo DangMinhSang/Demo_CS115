@@ -15,6 +15,11 @@ Người dùng nhập hai câu và xem sáu giai đoạn:
 5. Tích vô hướng, chuẩn vector và công thức cosine bằng các giá trị thực.
 6. Điểm cosine, thanh vị trí trên thang [-1, 1] và hướng dẫn diễn giải.
 
+Hai phần minh họa bổ sung nằm ngay trong mục 5.1:
+
+- Hình góc cosine ở bước 5 vẽ hai mũi tên từ một gốc chung; góc giữa chúng đúng bằng `arccos(cosine)` tính từ hai embedding 768 chiều thật, không phải hình minh họa. Hình có thang tham chiếu 0°/90°/180° (cùng hướng = cùng nghĩa, vuông góc = không liên quan, ngược hướng = trái nghĩa), kèm ghi chú riêng khi hai mũi tên gần như chồng khít (hai câu gần như đồng nghĩa) hoặc ngược chiều nhau (mô hình xem là trái nghĩa).
+- Thẻ lân cận ở bước 6 hiển thị 5 câu gần nhất trong thư viện 40 câu mẫu thuộc 8 chủ đề (`corpus_vi.py`), xếp hạng bằng cosine thật giữa câu nhập và từng câu mẫu. Mỗi thẻ ghi chủ đề, câu và điểm; khi điểm cao nhất vẫn dưới ngưỡng, giao diện nói thẳng là không chủ đề nào thật sự gần thay vì gán một chủ đề.
+
 Giao diện không mô phỏng attention hay tạo dữ liệu trung gian giả. Nếu model không cung cấp token qua giao diện công khai, ứng dụng báo rõ thay vì tự dựng token.
 
 ### 5.2. So sánh độ tương đồng giữa các câu
@@ -83,6 +88,8 @@ Kiểm thử dùng encoder xác định thay cho tải checkpoint, nhưng vẫn 
 
 - app.py: khung ứng dụng và hai mục điều hướng chính.
 - sections.py: toàn bộ giao diện, biểu đồ và trạng thái của mục 5.1 và 5.2.
+- corpus_vi.py: thư viện 40 câu mẫu tiếng Việt có nhãn, chia đều 5 câu cho mỗi chủ đề trong 8 chủ đề.
+- visuals.py: tính góc cosine, dựng SVG hai mũi tên và HTML thẻ lân cận (đã escape) cho mục 5.1.
 - inference.py: kiểm tra đầu vào, PyVi, tokenizer, tải model, embedding, cosine, xử lý nhiều cặp và tìm kiếm.
 - scripts/: xây dựng dữ liệu hard negatives sạch (`build_hard_neg_dataset.py`) và tinh chỉnh model supervised (`train_supervised.py`).
 - sup.py, unsup.py: ví dụ gốc của hai checkpoint, không chỉnh sửa.
