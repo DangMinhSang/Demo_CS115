@@ -167,3 +167,34 @@ def test_loader_reuses_each_checkpoint_without_loading_other(monkeypatch):
         assert calls[0][1]["model_kwargs"]["use_safetensors"] is True
     finally:
         inference._load_model_cached.cache_clear()
+
+
+def test_nearest_neighbors_ranks_corpus_and_preserves_input_order(monkeypatch):
+    # Two 2-d vectors: "query A" along x, "query B" along y.
+    table = {"câu A": [1.0, 0.0], "câu B": [1.0, 0.0], "câu C": [0.0, 1.0]}
+
+    class Lookup:
+        max_seq_length = 256
+
+        def encode(self, texts, **kwargs):
+            return np.asarray([table[t] for t in texts])
+
+    monkeypatch.setattr(inference, "load_model", lambda key: (Lookup(), inference.RLock()))
+    monkeypatch.setattr(inference, "segment", lambda text: text)
+    monkeypatch.setattr(inference, "CORPUS_TEXTS", list(table))
+    monkeypatch.setattr(inference, "CORPUS_TOPICS", ["Xác định", "Gần đúng", "Vuông góc"])
+
+    result = inference.nearest_neighbors("sup", ["câu A", "câu C"], top_k=3)
+
+    assert len(result) == 2
+    assert [n.topic for n in result[0]] == ["Xác định", "Gần đúng", "Vuông góc"]
+    assert [n.score for n in result[0]] == pytest.approx([1.0, 1.0, 0.0])
+    assert [n.topic for n in result[1]] == ["Vuông góc", "Xác định", "Gần đúng"]
+    assert result[0][0].text == "câu A"
+
+
+@pytest.mark.parametrize("sentences,top_k", [([], 5), (["a"], 0), (["a"], 41)])
+def test_nearest_neighbors_rejects_invalid_arguments(monkeypatch, sentences, top_k):
+    monkeypatch.setattr(inference, "load_model", lambda key: pytest.fail("Unexpected load"))
+    with pytest.raises(ValueError):
+        inference.nearest_neighbors("sup", sentences, top_k=top_k)

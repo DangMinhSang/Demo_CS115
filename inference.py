@@ -7,6 +7,8 @@ from time import perf_counter
 
 import numpy as np
 
+from corpus_vi import TOPICS
+
 
 MODELS = {
     "sup": "dmsang/sup-simcse-phobert-hardneg",
@@ -15,6 +17,10 @@ MODELS = {
 MAX_CHARS = 2000
 MAX_CANDIDATES = 100
 MAX_PAIRS = 20
+CORPUS_TOPICS = [topic for topic, texts in TOPICS.items() for _ in texts]  # per sentence
+CORPUS_TEXTS = [text for texts in TOPICS.values() for text in texts]
+NEIGHBOR_TOP_K = 5
+NEIGHBOR_MIN_SCORE = 0.35
 
 
 @dataclass(frozen=True)
@@ -35,6 +41,13 @@ class PairScore:
     index: int
     left: str
     right: str
+    score: float
+
+
+@dataclass(frozen=True)
+class Neighbor:
+    topic: str
+    text: str
     score: float
 
 
@@ -218,6 +231,25 @@ def compare_sentences(model_key: str, left: str, right: str) -> PairResult:
         score, (segmented[0], segmented[1]), (tokens[0], tokens[1]),
         (token_ids[0], token_ids[1]), embeddings, (norms[0], norms[1]),
         raw_dot, perf_counter() - started, limit,
+    )
+
+
+def nearest_neighbors(model_key: str, sentences: list[str], top_k: int = 5) -> tuple[tuple[Neighbor, ...], ...]:
+    if model_key not in MODELS:
+        raise ValueError("Model không hợp lệ.")
+    if not sentences:
+        raise ValueError("Vui lòng nhập ít nhất một câu.")
+    if not 1 <= top_k <= len(CORPUS_TEXTS):
+        raise ValueError(f"Số câu lân cận phải từ 1 đến {len(CORPUS_TEXTS)}.")
+    query_count = len(sentences)
+    vectors, _, _, _, _, _, _ = _encode(model_key, [*sentences, *CORPUS_TEXTS])
+    scores = vectors[:query_count] @ vectors[query_count:].T  # (queries, corpus)
+    return tuple(
+        tuple(
+            Neighbor(CORPUS_TOPICS[j], CORPUS_TEXTS[j], float(row[j]))
+            for j in np.argsort(-row, kind="stable")[:top_k]
+        )
+        for row in scores
     )
 
 
