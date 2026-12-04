@@ -17,11 +17,12 @@ def test_corpus_sentences_are_unique_and_end_punctuated():
     assert len(all_sentences) == len(set(all_sentences)) == 40
     assert all(s.rstrip()[-1] in ".?!" for s in all_sentences)
 import re
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
-from visuals import angle_degrees, angle_svg
+from visuals import angle_degrees, angle_svg, neighbor_rows_html, topic_color
 
 
 @pytest.mark.parametrize("b,expected", [
@@ -62,3 +63,25 @@ def test_angle_svg_stays_inside_its_viewbox(degrees):
     ys = [value for axis, value in coords if axis.startswith("y")]
     assert all(0.0 <= value <= 360.0 for value in xs)
     assert all(0.0 <= value <= 230.0 for value in ys)
+
+
+def test_topic_color_is_stable_and_has_a_fallback():
+    assert topic_color("Thể thao") != topic_color("Y tế")
+    assert topic_color("Thể thao") == topic_color("Thể thao")
+    assert topic_color("Chủ đề lạ") == "#60768b"
+
+
+def test_neighbor_rows_html_keeps_order_escapes_and_caps_bars():
+    rows = [
+        SimpleNamespace(topic="Thể thao", text="A & B <script>", score=0.82),
+        SimpleNamespace(topic="Kinh tế", text="câu hai", score=0.31),
+        SimpleNamespace(topic="Y tế", text="câu ba", score=0.20),
+    ]
+    html = neighbor_rows_html(rows, max_bars=2)
+    assert html.count('class="neighbor"') == 2
+    assert "<script>" not in html
+    assert "A &amp; B &lt;script&gt;" in html
+    assert html.index("A &amp; B &lt;script&gt;") < html.index("câu hai")
+    assert "câu ba" not in html  # max_bars=2 caps the rendered rows
+    assert "0.82" in html and "0.31" in html
+    assert 'style="width:100%"' in html  # 0.82 is the max -> full bar

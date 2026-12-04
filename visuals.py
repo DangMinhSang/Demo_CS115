@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import html
 import math
 
 import numpy as np
@@ -19,6 +20,18 @@ _COLOR_A = "#2157a5"
 _COLOR_B = "#0e746b"
 _COLOR_AXIS = "#c8d3de"
 _COLOR_TEXT = "#132f4c"
+
+_TOPIC_COLORS = {
+    "Thể thao": "#1f6feb",
+    "Kinh tế": "#bf8700",
+    "Y tế": "#cf222e",
+    "Thời tiết": "#0e746b",
+    "Công nghệ": "#8250df",
+    "Giáo dục": "#2da44e",
+    "Pháp luật": "#6e7781",
+    "Đời sống": "#bc4c00",
+}
+_TOPIC_COLOR_FALLBACK = "#60768b"
 
 
 def _fmt(value: float) -> str:
@@ -147,3 +160,58 @@ def angle_svg(degrees: float, score: float) -> str:
         "</svg>",
     ]
     return "\n".join(parts) + "\n"
+
+
+def topic_color(topic: str) -> str:
+    """Mã màu hex cố định cho từng chủ đề; chủ đề lạ dùng màu dự phòng."""
+    return _TOPIC_COLORS.get(topic, _TOPIC_COLOR_FALLBACK)
+
+
+def neighbor_rows_html(neighbors, max_bars: int = 5) -> str:
+    """HTML một khối `.neighbors`, mỗi dòng là một thẻ đã escape.
+
+    Thanh tỉ lệ được chuẩn hóa theo điểm cao nhất trong các dòng được vẽ,
+    nên dòng mạnh nhất luôn đầy 100%. Không bao giờ ném lỗi với input rỗng.
+    """
+    try:
+        limit = int(max_bars)
+    except (TypeError, ValueError):
+        limit = 0
+    try:
+        rows = list(neighbors)[: max(0, limit)]
+    except TypeError:
+        rows = []
+
+    if not rows:
+        return '<div class="neighbors"></div>'
+
+    # (điểm hiển thị, điểm đã kẹp về [0, 1] để tính bề rộng thanh)
+    scores = []
+    for row in rows:
+        try:
+            score = float(getattr(row, "score", 0.0))
+        except (TypeError, ValueError):
+            score = 0.0
+        if not math.isfinite(score):
+            score = 0.0
+        scores.append((score, max(0.0, min(1.0, score))))
+    top = max(clamped for _, clamped in scores)
+
+    parts = ['<div class="neighbors">']
+    for row, (score, clamped) in zip(rows, scores):
+        pct = round(clamped / top * 100) if top > 0.0 else 0
+        topic_name = str(getattr(row, "topic", ""))
+        topic = html.escape(topic_name)
+        text = html.escape(str(getattr(row, "text", "")))
+        color = topic_color(topic_name)
+        parts.extend([
+            '  <div class="neighbor">',
+            f'    <span class="dot" style="background:{color}"></span>',
+            f'    <span class="ntopic">{topic}</span>',
+            f'    <span class="ntext" title="{text}">{text}</span>',
+            f'    <span class="nbar"><span style="width:{pct}%"></span></span>',
+            f'    <span class="nscore">{score:.2f}</span>',
+            "  </div>",
+        ])
+    parts.append("</div>")
+    return "\n".join(parts)
